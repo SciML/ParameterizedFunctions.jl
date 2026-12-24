@@ -8,5 +8,5 @@ ParameterizedFunctions = {path = "/home/runner/_work/ParameterizedFunctions.jl/P
 
 [compat]
 Documenter = "1"
-Latexify = "0.16"
+Latexify = "0.16, 0.17"
 ParameterizedFunctions = "5"
