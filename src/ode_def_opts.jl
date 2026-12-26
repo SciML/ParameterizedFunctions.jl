@@ -18,11 +18,9 @@ function returns an expression and does not evaluate the generated definition.
 # Arguments
 
 - `name`: name of the generated `AbstractParameterizedFunction` subtype.
-- `opts`: derivative-generation options. `:build_tgrad`, `:build_jac`, and
-  `:build_invW` control generated functions. The compatibility keys
-  `:build_expjac`, `:build_invjac`, `:build_invW_t`, `:build_hes`,
-  `:build_invhes`, and `:build_dpfuncs` must also be present and have `Bool`
-  values, but do not currently change the generated expression.
+- `opts`: derivative-generation options. `:build_tgrad` and `:build_jac`
+  control generated functions. Legacy keys such as `:build_invW` are
+  accepted but ignored; `Wfact` and `Wfact_t` are always `nothing`.
 - `curmod`: module in which functions named in `ex` are resolved.
 - `ex`: `begin` expression containing `dstate = expression` assignments.
 - `params...`: parameter symbols used in `ex`.
@@ -40,11 +38,7 @@ generated callable methods, and a singleton instance.
 # Examples
 
 ```julia
-opts = Dict{Symbol, Bool}(
-    :build_tgrad => true, :build_jac => true, :build_expjac => false,
-    :build_invjac => false, :build_invW => false, :build_invW_t => false,
-    :build_hes => false, :build_invhes => false, :build_dpfuncs => true,
-)
+opts = Dict{Symbol, Bool}(:build_tgrad => true, :build_jac => true)
 ```
 """
 function ode_def_opts(
@@ -112,27 +106,9 @@ function ode_def_opts(
         J_ex_oop, J_ex_iip = nothing, nothing
     end
 
-    if opts[:build_invW] && length(mtk_diffeqs) < 4
-        try
-            W_exs = ModelingToolkit.generate_factorized_W(sys, vars, params, false)
-            W_ex_oop, W_ex_iip = W_exs[1]
-            W_t_ex_oop, W_t_ex_iip = W_exs[2]
-        catch
-            @warn "W-expression construction failed"
-            W_ex_oop, W_ex_iip = (nothing, nothing)
-            W_t_ex_oop, W_t_ex_iip = (nothing, nothing)
-        end
-    else
-        W_ex_oop, W_ex_iip = (nothing, nothing)
-        W_t_ex_oop, W_t_ex_iip = (nothing, nothing)
-    end
-
     fname = gensym(:ParameterizedDiffEqFunction)
     tname = gensym(:ParameterizedTGradFunction)
     jname = gensym(:ParameterizedJacobianFunction)
-    Wname = gensym(:ParameterizedWFactFunction)
-    W_tname = gensym(:ParameterizedW_tFactFunction)
-    funcname = gensym(:ParameterizedODEFunction)
 
     if tgrad_ex_oop !== nothing
         full_tex = quote
@@ -153,20 +129,6 @@ function ode_def_opts(
     else
         full_jex = quote
             $jname = nothing
-        end
-    end
-
-    if W_ex_oop !== nothing
-        full_wex = quote
-            $Wname($(W_ex_oop.args[1].args...)) = $(W_ex_oop.args[2])
-            $Wname($(W_ex_iip.args[1].args...)) = $(W_ex_iip.args[2])
-            $W_tname($(W_t_ex_oop.args[1].args...)) = $(W_t_ex_oop.args[2])
-            $W_tname($(W_t_ex_iip.args[1].args...)) = $(W_t_ex_iip.args[2])
-        end
-    else
-        full_wex = quote
-            $Wname = nothing
-            $W_tname = nothing
         end
     end
 
@@ -203,12 +165,11 @@ function ode_def_opts(
         $fname($(f_ex_iip.args[1].args...)) = $(f_ex_iip.args[2])
         $full_tex
         $full_jex
-        $full_wex
 
         $name(
             $fname, ParameterizedFunctions.LinearAlgebra.I, nothing, $tname, $jname,
             nothing, nothing,
-            nothing, nothing, $Wname, $W_tname, nothing, $syms, $(Meta.quot(depvar)),
+            nothing, nothing, nothing, nothing, nothing, $syms, $(Meta.quot(depvar)),
             nothing, $sys, nothing, nothing
         )
     end |> esc

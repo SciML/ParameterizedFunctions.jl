@@ -43,7 +43,6 @@ macro ode_def(name, ex, params...)
         :build_jac => true,
         :build_expjac => false,
         :build_invjac => false,
-        :build_invW => false,
         :build_hes => false,
         :build_invhes => false,
         :build_dpfuncs => true
@@ -91,7 +90,6 @@ macro ode_def_bare(name, ex, params...)
         :build_jac => false,
         :build_expjac => false,
         :build_invjac => false,
-        :build_invW => false,
         :build_hes => false,
         :build_invhes => false,
         :build_dpfuncs => false
@@ -106,8 +104,7 @@ end
         # additional derivative assignments
     end parameter_names...
 
-Define a parameterized ODE and request every derivative function supported by this
-DSL, including factorized `W` functions for small systems.
+Define a parameterized ODE with the same generated functions as `@ode_def`.
 
 # Arguments
 
@@ -122,8 +119,8 @@ This macro does not accept keyword arguments.
 
 # Returns
 
-An `AbstractParameterizedFunction` with generated right-hand side, time-gradient,
-Jacobian, and supported factorized-`W` functions.
+An `AbstractParameterizedFunction` with a generated right-hand side, time
+gradient, and Jacobian. The `Wfact` and `Wfact_t` fields are `nothing`.
 
 # Examples
 
@@ -139,7 +136,6 @@ macro ode_def_all(name, ex, params...)
         :build_jac => true,
         :build_expjac => false,
         :build_invjac => false,
-        :build_invW => true,
         :build_hes => false,
         :build_invhes => false,
         :build_dpfuncs => true
