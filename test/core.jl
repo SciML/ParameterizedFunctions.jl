@@ -41,7 +41,6 @@ du = zeros(2)
 grad = similar(du)
 J = zeros(2, 2)
 iJ = zeros(2, 2)
-iW = zeros(2, 2)
 f(du, u, p, t)
 @test du == [-3.0, -3.0]
 @test du == f(u, p, t)
