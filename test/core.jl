@@ -1,4 +1,4 @@
-using ParameterizedFunctions, DiffEqBase, SciMLBase
+using ParameterizedFunctions, SciMLBase
 using Test, InteractiveUtils, Latexify
 
 using SpecialFunctions
