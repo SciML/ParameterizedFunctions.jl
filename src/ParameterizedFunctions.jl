@@ -5,7 +5,6 @@ module ParameterizedFunctions
 
 using DocStringExtensions: DocStringExtensions
 using DataStructures: DataStructures, OrderedDict
-using DiffEqBase: DiffEqBase
 using ModelingToolkit: ModelingToolkit, System, tosymbol
 using ModelingToolkitBase: ModelingToolkitBase, @parameters
 using PrecompileTools: @compile_workload, @setup_workload
