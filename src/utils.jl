@@ -33,25 +33,38 @@ function build_component_funcs(symex)
     return funcs
 end
 
-function modelingtoolkitize_expr(ex::Expr, vars, curmod)
-    names = [tosymbol(x) for x in vars]
+function symbolic_name_lookup(vars)
+    names = Dict{Symbol, eltype(vars)}()
+    for var in vars
+        get!(names, tosymbol(var), var)
+    end
+    return names
+end
+
+function resolve_symbolic_name(name, names, curmod)
+    return get(names, name) do
+        getproperty(curmod, name)
+    end
+end
+
+function modelingtoolkitize_expr(ex::Union{Expr, Symbol}, vars, curmod)
+    return modelingtoolkitize_expr(ex, symbolic_name_lookup(vars), curmod)
+end
+
+function modelingtoolkitize_expr(ex::Expr, names::Dict{Symbol}, curmod)
     ex.head === :if && (ex = Expr(:call, ifelse, ex.args...))
     ex.head === :call ||
         throw(ArgumentError("internal representation does not support non-call Expr"))
-    op = ex.args[1] ∈ names ? vars[findfirst(x -> ex.args[1] == tosymbol(x), vars)] :
-        getproperty(curmod, ex.args[1]) # HACK
-    return op((modelingtoolkitize_expr(x, vars, curmod) for x in ex.args[2:end])...)
+    op = resolve_symbolic_name(ex.args[1], names, curmod)
+    return op((modelingtoolkitize_expr(x, names, curmod) for x in ex.args[2:end])...)
 end
 
 function modelingtoolkitize_expr(ex::BasicSymbolic, vars, curmod)
     return ex
 end
 
-function modelingtoolkitize_expr(ex::Symbol, vars, curmod)
-    names = tosymbol.(vars)
-    idx = findfirst(x -> ex == x, names)
-    op = idx !== nothing ? vars[idx] : getproperty(curmod, ex)
-    return op
+function modelingtoolkitize_expr(ex::Symbol, names::Dict{Symbol}, curmod)
+    return resolve_symbolic_name(ex, names, curmod)
 end
 
 function modelingtoolkitize_expr(ex::Number, vars, curmod)
