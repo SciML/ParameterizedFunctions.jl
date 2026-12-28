@@ -74,7 +74,8 @@ function ode_def_opts(
     symex = copy(ex) # Different expression for symbolic computations
     #ode_findreplace(ex,symex,indvar_dict,params)
     funcs = build_component_funcs(symex)
-    mtk_ops = modelingtoolkitize_expr.(funcs, ([t; vars; params],), (curmod,))
+    names = symbolic_name_lookup([t; vars; params])
+    mtk_ops = modelingtoolkitize_expr.(funcs, (names,), (curmod,))
 
     D = ModelingToolkit.Differential(t)
 
