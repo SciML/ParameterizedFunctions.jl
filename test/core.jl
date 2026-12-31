@@ -1,5 +1,5 @@
 using ParameterizedFunctions, SciMLBase
-using Test, InteractiveUtils, Latexify
+using Test, InteractiveUtils
 
 using SpecialFunctions
 
