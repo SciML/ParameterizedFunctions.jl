@@ -119,3 +119,26 @@ end b g
     f2 = remake(f; f = nothing, initialization_data = 3)
     @test f2 === f
 end
+
+lookup_transform(x) = x^2
+const lookup_shift = 3
+const lookup_rate = 100
+
+@testset "Symbolic expression name lookup" begin
+    f = @ode_def_bare NameLookup begin
+        dx = lookup_transform(lookup_rate * x) + lookup_shift
+    end lookup_rate
+    @test f([2.0], [4.0], 0.0) == [67.0]
+
+    convert_expr = ParameterizedFunctions.modelingtoolkitize_expr
+    @variables lookup_name::Int
+    first_var = lookup_name
+    @parameters lookup_name
+    second_var = lookup_name
+    @test first_var !== second_var
+    @test convert_expr(:lookup_name, [first_var, second_var], @__MODULE__) === first_var
+    @test convert_expr(:lookup_name, [second_var, first_var], @__MODULE__) === second_var
+    @test convert_expr(:(lookup_transform(lookup_shift)), [], @__MODULE__) == 9
+    @test_throws UndefVarError convert_expr(:missing_lookup_name, [], @__MODULE__)
+    @test_throws ArgumentError convert_expr(:(x = 1), [], @__MODULE__)
+end
